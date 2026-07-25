@@ -16,3 +16,11 @@ CREATE TABLE customers (
     email           VARCHAR(150) UNIQUE NOT NULL,
     phone           VARCHAR(20)
 );
+
+CREATE TABLE orders (
+    order_id        INT PRIMARY KEY AUTO_INCREMENT,
+    customer_id     INT NOT NULL,
+    order_date      DATETIME NOT NULL DEFAULT (NOW()),
+    total_amount    DECIMAL(10,2) NOT NULL DEFAULT 0,
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
+);
