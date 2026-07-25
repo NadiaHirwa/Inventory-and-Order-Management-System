@@ -51,3 +51,25 @@ held up.
 ---
 
 ## Incident 2 — [next incident goes here when it happens]
+
+
+
+---
+
+## Note 1 — AUTO_INCREMENT gap (order_id skips from 0 to 2)
+
+**What happened:** order_id = 1 does not exist in the orders table;
+the first successfully committed order landed on order_id = 2, and
+the second on order_id = 3.
+
+**Why:** MySQL's AUTO_INCREMENT counter is not transactional — an
+earlier, incomplete attempt at inserting an order consumed order_id 1
+without that transaction ever committing. MySQL does not reuse a
+"wasted" auto-increment value once it's been issued, even if the
+insert that used it was never finalized.
+
+**Is this a problem?** No. Gaps in auto-increment sequences are
+expected, normal behavior in production MySQL systems (caused by
+rollbacks, failed inserts, or retries) and do not indicate any data
+integrity issue. Verified via direct SELECT * FROM orders that exactly
+2 real orders exist, both structurally correct.
