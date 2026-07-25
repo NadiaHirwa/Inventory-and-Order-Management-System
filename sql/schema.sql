@@ -1,0 +1,18 @@
+-- Inventory and Order Management System
+-- Reconciled MySQL schema (MySQL 8.0.46 — CHECK constraints fully enforced)
+
+CREATE TABLE products (
+    product_id      INT PRIMARY KEY AUTO_INCREMENT,
+    product_name    VARCHAR(150) NOT NULL,
+    category        VARCHAR(80)  NOT NULL,
+    price           DECIMAL(10,2) NOT NULL CHECK (price >= 0),
+    stock_quantity  INT NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
+    reorder_level   INT NOT NULL DEFAULT 10 CHECK (reorder_level >= 0)
+);
+
+CREATE TABLE customers (
+    customer_id     INT PRIMARY KEY AUTO_INCREMENT,
+    customer_name   VARCHAR(150) NOT NULL,
+    email           VARCHAR(150) UNIQUE NOT NULL,
+    phone           VARCHAR(20)
+);
