@@ -24,3 +24,22 @@ CREATE TABLE orders (
     total_amount    DECIMAL(10,2) NOT NULL DEFAULT 0,
     FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
 );
+
+CREATE TABLE order_details (
+    order_detail_id INT PRIMARY KEY AUTO_INCREMENT,
+    order_id        INT NOT NULL,
+    product_id      INT NOT NULL,
+    quantity        INT NOT NULL CHECK (quantity > 0),
+    unit_price      DECIMAL(10,2) NOT NULL CHECK (unit_price >= 0),
+    FOREIGN KEY (order_id) REFERENCES orders(order_id),
+    FOREIGN KEY (product_id) REFERENCES products(product_id)
+);
+
+CREATE TABLE inventory_logs (
+    log_id          INT PRIMARY KEY AUTO_INCREMENT,
+    product_id      INT NOT NULL,
+    change_amount   INT NOT NULL,
+    change_type     VARCHAR(20) NOT NULL,
+    log_timestamp   DATETIME NOT NULL DEFAULT (NOW()),
+    FOREIGN KEY (product_id) REFERENCES products(product_id)
+);
