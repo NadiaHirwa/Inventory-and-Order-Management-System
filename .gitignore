@@ -1,0 +1,5 @@
+# OS/editor junk
+.DS_Store
+.vscode/
+
+# Will expand this as we add Python, data folders, secrets, etc.
