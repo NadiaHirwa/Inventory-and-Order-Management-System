@@ -1,0 +1,90 @@
+# Architecture & Design Decisions
+
+This document explains key design choices made while building the
+Inventory and Order Management System, and the reasoning behind
+each one — including cases where a real alternative existed and
+was deliberately not chosen.
+
+## Schema Overview
+
+Five tables: `products`, `customers`, `orders`, `order_details`,
+`inventory_logs`. See `docs/erd.pdf` for the visual diagram and
+`sql/schema.sql` for the full DDL.
+
+## Deliberate Design Decisions
+
+### Surrogate keys throughout
+Every table uses an auto-incrementing integer primary key
+(`AUTO_INCREMENT`), rather than natural keys. Chosen for simplicity
+and consistency; no distributed-system requirement exists here that
+would justify UUIDs.
+
+### `order_details.unit_price` duplicates `products.price`
+Deliberate, not an oversight. `products.price` reflects the current
+price; `order_details.unit_price` captures the price at the moment
+an order was placed, so historical orders remain accurate even if a
+product's price later changes.
+
+### `orders.total_amount` is stored, not computed on read
+Technically derivable by summing `order_details`. Stored anyway,
+and kept in sync automatically via `trg_update_order_total_after_insert`
+(see Phase 4), purely for reporting performance — so reports don't
+need to recompute this sum every time.
+
+### `customers.customer_tier` is stored, not computed on read
+Same tradeoff as `total_amount`. The brief explicitly asks for
+*automated* tier categorization (Phase 4), not just a reportable
+calculation, so the tier is stored and kept in sync via
+`trg_update_customer_tier_after_order_update`.
+
+**Known limitation:** the Bronze/Silver/Gold thresholds (100/30)
+are currently duplicated between this trigger and `reports.sql`'s
+customer spending report. If thresholds ever change, both places
+need updating together. Acceptable for this project's scope;
+flagged as a candidate for future refactoring into a shared
+lookup table or function.
+
+### `change_type` (inventory_logs) and `customer_tier` use VARCHAR, not ENUM
+Chosen for flexibility — new categories (e.g., `'CORRECTION'`,
+`'TEST_ADJUSTMENT'`, both of which arose organically during
+development) can be introduced without an `ALTER TABLE` schema
+change. Tradeoff: the database itself doesn't restrict which
+strings are valid; this is managed by convention rather than
+a hard constraint.
+
+### `order_details` uses a surrogate key, not a composite key of (order_id, product_id)
+A composite key was a real, valid alternative (used elsewhere,
+e.g., junction tables in course material). Surrogate key was
+chosen to allow the same product to appear as more than one
+line item within a single order, if the business ever needs that
+flexibility.
+
+## Verified Performance Finding: Automatic Foreign Key Indexing (MySQL)
+
+Unlike SQL Server (where foreign key columns require manually
+created indexes for good join performance), **MySQL's InnoDB engine
+automatically creates a supporting index on every foreign key
+column** the moment a `FOREIGN KEY` constraint is declared. This
+was verified directly via `SHOW INDEX FROM <table>` on `orders`,
+`order_details`, and `inventory_logs` — every foreign key column
+already had its own index with no manual intervention.
+
+Confirmed via `EXPLAIN` on real queries:
+- `SELECT * FROM orders WHERE customer_id = 2;` → `type: ref`,
+  `key: customer_id` (index used, not a full table scan)
+- `SELECT * FROM order_details WHERE order_id = 3;` → `type: ref`,
+  `key: order_id` (index used)
+
+No manual index creation was necessary for this project's current
+scale. As the system grows, `EXPLAIN` should be re-run periodically
+against real production query patterns to confirm this remains true
+— particularly for any new queries filtering on columns without an
+existing index (e.g., `category` or `order_date`, which currently
+have no dedicated index and would benefit from one if frequently
+filtered on at larger scale).
+
+## Real Mistakes Made During Development
+
+See `docs/data_corrections_log.md` for a running log of real data
+issues encountered (and corrected) during development, using the
+system's own audit trail rather than silently editing history.
