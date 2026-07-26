@@ -90,3 +90,36 @@ SELECT
 FROM line_discounts ld
 JOIN products p ON ld.product_id = p.product_id
 ORDER BY ld.order_id, ld.order_detail_id;
+
+
+-- ============================================================
+-- Order placement transaction (Phase 2 pattern, reused)
+-- Customer 3 (Zola Ndlovu) orders 12x Notebook (A5) — deliberately
+-- a bulk quantity, to prove Report 4's 15% discount tier
+-- (quantity >= 10) actually activates on real data.
+-- ============================================================
+
+START TRANSACTION;
+
+INSERT INTO orders (customer_id, total_amount)
+VALUES (3, 0);
+
+SET @new_order_id = LAST_INSERT_ID();
+
+INSERT INTO order_details (order_id, product_id, quantity, unit_price)
+VALUES (@new_order_id, 6, 12, 4.50);
+
+UPDATE products SET stock_quantity = stock_quantity - 12 WHERE product_id = 6;
+
+INSERT INTO inventory_logs (product_id, change_amount, change_type)
+VALUES (6, -12, 'ORDER');
+
+UPDATE orders
+SET total_amount = (
+    SELECT SUM(quantity * unit_price)
+    FROM order_details
+    WHERE order_id = @new_order_id
+)
+WHERE order_id = @new_order_id;
+
+COMMIT;
