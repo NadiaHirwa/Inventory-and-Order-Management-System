@@ -20,3 +20,29 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+
+
+-- ============================================================
+-- Phase 4, Step 3: Auto-calculate order total
+-- Fires automatically every time a row is inserted into
+-- order_details, recalculating that order's total_amount from
+-- ALL its line items — no manual UPDATE orders needed anymore.
+-- ============================================================
+
+DELIMITER $$
+
+CREATE TRIGGER trg_update_order_total_after_insert
+AFTER INSERT ON order_details
+FOR EACH ROW
+BEGIN
+    UPDATE orders
+    SET total_amount = (
+        SELECT SUM(quantity * unit_price)
+        FROM order_details
+        WHERE order_id = NEW.order_id
+    )
+    WHERE order_id = NEW.order_id;
+END$$
+
+DELIMITER ;

@@ -80,3 +80,24 @@ SET total_amount = (
 WHERE order_id = @new_order_id;
 
 COMMIT;
+
+
+
+-- ============================================================
+-- Order placement (Phase 4 test) — customer 2 (Kwame Mensah)
+-- orders 5x USB-C Cable 2m. Placed after both stock-deduction
+-- and total-calculation triggers existed — stock, log, and
+-- total_amount were all handled automatically, not manually.
+-- ============================================================
+
+START TRANSACTION;
+
+INSERT INTO orders (customer_id, total_amount)
+VALUES (2, 0);
+
+SET @new_order_id = LAST_INSERT_ID();
+
+INSERT INTO order_details (order_id, product_id, quantity, unit_price)
+VALUES (@new_order_id, 3, 5, 9.99);
+
+COMMIT;
