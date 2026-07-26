@@ -13,18 +13,19 @@ triggers and stored procedures.
 
 ## Project Structure
 
-sql/
-├── schema.sql — Table definitions, constraints, relationships
-├── seed_data.sql — Sample products and customers
-├── operations.sql — Real order-placement transactions (history)
-├── procedures.sql — Stock replenishment procedure
-├── triggers.sql — Automation: stock deduction, totals, tiers
-├── reports.sql — Business reporting queries
-├── views.sql — Reusable views (order summary, low stock)
-docs/
-├── erd.pdf — Entity-relationship diagram
-├── architecture.md — Design decisions and rationale
-└── data_corrections_log.md — Honest log of real issues found & fixed
+**`sql/`**
+- `schema.sql` — Table definitions, constraints, relationships
+- `seed_data.sql` — Sample products and customers
+- `operations.sql` — Real order-placement transactions (history)
+- `procedures.sql` — Stock replenishment procedure
+- `triggers.sql` — Automation: stock deduction, totals, tiers
+- `reports.sql` — Business reporting queries
+- `views.sql` — Reusable views (order summary, low stock)
+
+**`docs/`**
+- `erd.pdf` — Entity-relationship diagram
+- `architecture.md` — Design decisions and rationale
+- `data_corrections_log.md` — Honest log of real issues found & fixed
 
 ## Setup
 
@@ -48,4 +49,3 @@ This project intentionally documents real mistakes made and corrected
 during development — see `docs/data_corrections_log.md` — rather than
 presenting a sanitized history. This reflects genuine use of the
 system's own audit trail (`inventory_logs`) for its intended purpose.
-
