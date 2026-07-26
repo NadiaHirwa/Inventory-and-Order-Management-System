@@ -49,3 +49,34 @@ WHERE order_id = @new_order_id;
 
 -- Step 8: only now does everything above become permanent
 COMMIT;
+
+
+
+
+
+-- ============================================================
+-- Order placement (Phase 4 test) — customer 4 (Femi Adeyemi)
+-- orders 2x Office Chair. Placed after trg_deduct_stock_after_order_detail
+-- was created — stock deduction and inventory log entry were
+-- handled automatically by the trigger, not manually.
+-- ============================================================
+
+START TRANSACTION;
+
+INSERT INTO orders (customer_id, total_amount)
+VALUES (4, 0);
+
+SET @new_order_id = LAST_INSERT_ID();
+
+INSERT INTO order_details (order_id, product_id, quantity, unit_price)
+VALUES (@new_order_id, 4, 2, 149.50);
+
+UPDATE orders
+SET total_amount = (
+    SELECT SUM(quantity * unit_price)
+    FROM order_details
+    WHERE order_id = @new_order_id
+)
+WHERE order_id = @new_order_id;
+
+COMMIT;
