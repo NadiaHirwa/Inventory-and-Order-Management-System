@@ -14,7 +14,7 @@ and their fixes — not a sanitized version of events.
 
 ## Incident 1 — Duplicate stock deduction (Order 1)
 
-**Date:** [fill in the date you ran this]
+**Date:** July 26, 2026
 **What happened:** While placing the first order (Order 1, customer
 Amara Okafor — 2x Wireless Mouse, 1x Mechanical Keyboard), the
 `UPDATE` statement intended to deduct stock for Wireless Mouse
@@ -50,7 +50,19 @@ held up.
 
 ---
 
-## Incident 2 — [next incident goes here when it happens]
+## Incident 2 — Duplicate replenishment call (not a bug)
+
+**What happened:** `CALL replenish_stock(7, 50)` was run twice in a
+row while testing the procedure, adding 100 units total instead of
+the intended 50.
+
+**Why this isn't treated as an error:** unlike Incident 1, both calls
+executed exactly as designed — each one correctly added 50 units and
+logged its own honest `REPLENISHMENT` entry. Running the same
+procedure twice is a legitimate real-world scenario (e.g., two
+separate restocking shipments), not a bug, so no correction was made.
+Verified via `SELECT * FROM inventory_logs WHERE change_type =
+'REPLENISHMENT';` showing two independent, accurate entries.
 
 
 

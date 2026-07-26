@@ -103,9 +103,82 @@ VALUES (@new_order_id, 3, 5, 9.99);
 COMMIT;
 
 
+
+-- ============================================================
+-- Order placement transaction (Phase 2 pattern, reused)
+-- Customer 3 (Zola Ndlovu) orders 12x Notebook (A5) — deliberately
+-- a bulk quantity, to prove Report 4's 15% discount tier
+-- (quantity >= 10) actually activates on real data.
+-- ============================================================
+
+START TRANSACTION;
+
+INSERT INTO orders (customer_id, total_amount)
+VALUES (3, 0);
+
+SET @new_order_id = LAST_INSERT_ID();
+
+INSERT INTO order_details (order_id, product_id, quantity, unit_price)
+VALUES (@new_order_id, 6, 12, 4.50);
+
+UPDATE products SET stock_quantity = stock_quantity - 12 WHERE product_id = 6;
+
+INSERT INTO inventory_logs (product_id, change_amount, change_type)
+VALUES (6, -12, 'ORDER');
+
+UPDATE orders
+SET total_amount = (
+    SELECT SUM(quantity * unit_price)
+    FROM order_details
+    WHERE order_id = @new_order_id
+)
+WHERE order_id = @new_order_id;
+
+COMMIT;
+
+
+
+
 -- ============================================================
 -- One-time backfill: force trg_update_customer_tier_after_order_update
 -- to run for every order placed BEFORE the trigger existed,
 -- so existing customers get correct tiers retroactively.
 -- ============================================================
 UPDATE orders SET total_amount = total_amount WHERE order_id > 0;
+
+
+-- ============================================================
+-- Correction (Phase 2) — product_id=1 deduction was missed,
+-- product_id=2 deducted twice by mistake during Order 1.
+-- See docs/data_corrections_log.md, Incident 1, for full context.
+-- ============================================================
+START TRANSACTION;
+
+UPDATE products SET stock_quantity = stock_quantity - 2 WHERE product_id = 1;
+UPDATE products SET stock_quantity = stock_quantity + 1 WHERE product_id = 2;
+
+INSERT INTO inventory_logs (product_id, change_amount, change_type)
+VALUES
+    (1, -2, 'CORRECTION'),
+    (2, 1, 'CORRECTION');
+
+COMMIT;
+
+
+-- ============================================================
+-- Replenishment demonstration (Phase 4)
+-- Ballpoint Pen Pack (product_id 7) was below its reorder_level;
+-- replenished via the stored procedure.
+-- ============================================================
+CALL replenish_stock(7, 50);
+
+-- ============================================================
+-- Low-stock view test (Phase 5) — deliberately pushed Wireless
+-- Mouse below its reorder_level to prove vw_low_stock_products
+-- reacts to real data, then replenished it back.
+-- ============================================================
+UPDATE products SET stock_quantity = 15 WHERE product_id = 1;
+INSERT INTO inventory_logs (product_id, change_amount, change_type)
+VALUES (1, -133, 'TEST_ADJUSTMENT');
+
+CALL replenish_stock(1, 50);
