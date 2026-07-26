@@ -36,32 +36,57 @@ ORDER BY units_below_reorder_point DESC;
 
 
 -- ============================================================
--- Phase 3, Report 4: Bulk discount calculation
--- Applies a discount percentage to each order_details line item
--- based on quantity ordered, and shows the resulting discounted
--- line total alongside the original.
+-- Phase 3, Report 3: Customer spending tiers
+-- Categorizes each customer into Bronze/Silver/Gold based on
+-- their total spending across all orders.
 -- ============================================================
 
 SELECT
-    od.order_detail_id,
-    od.order_id,
-    p.product_name,
-    od.quantity,
-    od.unit_price,
-    (od.quantity * od.unit_price) AS original_line_total,
+    c.customer_id,
+    c.customer_name,
+    COALESCE(SUM(o.total_amount), 0) AS total_spent,
     CASE
-        WHEN od.quantity >= 10 THEN 0.15
-        WHEN od.quantity >= 5  THEN 0.10
-        ELSE 0
-    END AS discount_rate,
-    ROUND(
-        (od.quantity * od.unit_price) *
-        (1 - CASE
-                WHEN od.quantity >= 10 THEN 0.15
-                WHEN od.quantity >= 5  THEN 0.10
-                ELSE 0
-             END), 2
-    ) AS discounted_line_total
-FROM order_details od
-JOIN products p ON od.product_id = p.product_id
-ORDER BY od.order_id, od.order_detail_id;
+        WHEN COALESCE(SUM(o.total_amount), 0) >= 100 THEN 'Gold'
+        WHEN COALESCE(SUM(o.total_amount), 0) >= 30  THEN 'Silver'
+        ELSE 'Bronze'
+    END AS customer_tier
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id
+GROUP BY c.customer_id, c.customer_name
+ORDER BY total_spent DESC;
+
+
+-- ============================================================
+-- Phase 3, Report 4: Bulk discount calculation
+-- Uses a CTE to compute each line item's discount_rate ONCE,
+-- based on quantity ordered, then reuses that value afterward
+-- instead of repeating the CASE logic (avoids the displayed
+-- rate and the applied discount ever silently disagreeing).
+-- ============================================================
+
+WITH line_discounts AS (
+    SELECT
+        od.order_detail_id,
+        od.order_id,
+        od.product_id,
+        od.quantity,
+        od.unit_price,
+        CASE
+            WHEN od.quantity >= 10 THEN 0.15
+            WHEN od.quantity >= 5  THEN 0.10
+            ELSE 0
+        END AS discount_rate
+    FROM order_details od
+)
+SELECT
+    ld.order_detail_id,
+    ld.order_id,
+    p.product_name,
+    ld.quantity,
+    ld.unit_price,
+    (ld.quantity * ld.unit_price) AS original_line_total,
+    ld.discount_rate,
+    ROUND((ld.quantity * ld.unit_price) * (1 - ld.discount_rate), 2) AS discounted_line_total
+FROM line_discounts ld
+JOIN products p ON ld.product_id = p.product_id
+ORDER BY ld.order_id, ld.order_detail_id;
