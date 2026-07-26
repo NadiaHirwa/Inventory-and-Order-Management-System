@@ -43,3 +43,8 @@ CREATE TABLE inventory_logs (
     log_timestamp   DATETIME NOT NULL DEFAULT (NOW()),
     FOREIGN KEY (product_id) REFERENCES products(product_id)
 );
+
+
+-- Phase 4: added to support automated customer tier tracking
+ALTER TABLE customers
+ADD COLUMN customer_tier VARCHAR(10) NOT NULL DEFAULT 'Bronze';

@@ -101,3 +101,11 @@ INSERT INTO order_details (order_id, product_id, quantity, unit_price)
 VALUES (@new_order_id, 3, 5, 9.99);
 
 COMMIT;
+
+
+-- ============================================================
+-- One-time backfill: force trg_update_customer_tier_after_order_update
+-- to run for every order placed BEFORE the trigger existed,
+-- so existing customers get correct tiers retroactively.
+-- ============================================================
+UPDATE orders SET total_amount = total_amount WHERE order_id > 0;
