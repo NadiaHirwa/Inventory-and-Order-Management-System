@@ -64,7 +64,22 @@ separate restocking shipments), not a bug, so no correction was made.
 Verified via `SELECT * FROM inventory_logs WHERE change_type =
 'REPLENISHMENT';` showing two independent, accurate entries.
 
+---
 
+## Incident 3 — replenish_stock lacked internal transaction safety
+
+**What happened:** Testing `CALL replenish_stock(999, 50)` (a
+non-existent product_id) revealed the procedure's UPDATE and INSERT
+were not wrapped in their own transaction. The UPDATE silently
+affected 0 rows (harmless here, since no such product exists), then
+the INSERT correctly failed via foreign key constraint (Error 1452)
+— but nothing would have protected against partial application if
+the UPDATE had affected a real row before a later failure.
+
+**Fix:** Added START TRANSACTION/COMMIT inside the procedure body
+itself, so both statements always succeed or fail together,
+regardless of how the procedure is called (directly, or as part of
+a larger transaction).
 
 ---
 
