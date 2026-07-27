@@ -56,24 +56,11 @@ DELIMITER ;
 
 
 -- ============================================================
--- Phase 4, Step 4: Auto-update customer tier
--- Fires automatically every time an order's total_amount is
--- updated (which happens via trg_update_order_total_after_insert),
--- recalculating that customer's total spend across all their
--- orders and writing the correct tier to customers.customer_tier.
---
--- NOTE: attached to UPDATE, not INSERT, on orders — because a
--- new order starts with total_amount = 0 (INSERT), and only
--- becomes accurate once trg_update_order_total_after_insert
--- fires an UPDATE on it after order_details are inserted.
---
--- KNOWN LIMITATION: the Bronze/Silver/Gold thresholds (100/30)
--- are duplicated here and in reports.sql's Report 3. If these
--- thresholds ever change, both places must be updated together,
--- or the stored customer_tier could drift out of sync with what
--- Report 3 displays. Acceptable for this project's scope, but
--- flagged as a known improvement (centralize into a shared
--- function) for a future iteration.
+-- Phase 4, Step 4 (REVISED): Auto-update customer tier
+-- Now looks up thresholds from customer_tiers instead of a
+-- hardcoded CASE, and excludes CANCELLED orders from the total
+-- spend calculation (a cancelled order shouldn't count toward
+-- a customer's tier).
 -- ============================================================
 
 DROP TRIGGER IF EXISTS trg_update_customer_tier_after_order_update;
@@ -84,15 +71,20 @@ CREATE TRIGGER trg_update_customer_tier_after_order_update
 AFTER UPDATE ON orders
 FOR EACH ROW
 BEGIN
+    DECLARE customer_total DECIMAL(10,2);
+
+    SELECT COALESCE(SUM(total_amount), 0) INTO customer_total
+    FROM orders
+    WHERE customer_id = NEW.customer_id
+      AND status <> 'CANCELLED';
+
     UPDATE customers
     SET customer_tier = (
-        SELECT CASE
-            WHEN COALESCE(SUM(o.total_amount), 0) >= 100 THEN 'Gold'
-            WHEN COALESCE(SUM(o.total_amount), 0) >= 30  THEN 'Silver'
-            ELSE 'Bronze'
-        END
-        FROM orders o
-        WHERE o.customer_id = NEW.customer_id
+        SELECT tier_name
+        FROM customer_tiers
+        WHERE min_spend <= customer_total
+        ORDER BY min_spend DESC
+        LIMIT 1
     )
     WHERE customer_id = NEW.customer_id;
 END$$

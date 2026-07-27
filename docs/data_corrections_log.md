@@ -83,6 +83,34 @@ a larger transaction).
 
 ---
 
+## Incident 4 — ADD COLUMN IF NOT EXISTS syntax failure
+
+**What happened:** Attempting `ALTER TABLE orders ADD COLUMN IF NOT
+EXISTS status VARCHAR(20) NOT NULL DEFAULT 'PLACED';` failed with a
+syntax error (Error 1064), despite running on MySQL 8.0.46, which
+should support this syntax per MySQL's own documentation (added in
+8.0.29). The identical statement, with IF NOT EXISTS removed,
+succeeded immediately.
+
+**Effect:** schema.sql's earlier customer_tier column addition
+(added during the idempotency pass) used the same IF NOT EXISTS
+pattern and was never re-tested after that change — it would very
+likely fail identically if run fresh.
+
+**Fix:** Reverted both ADD COLUMN statements in schema.sql to plain
+syntax, without IF NOT EXISTS. This means schema.sql is not fully
+idempotent for these two specific columns — re-running it against a
+database that already has them would require manually skipping
+these two lines. Documented explicitly rather than left as a
+silent, undiscovered gap.
+
+**Lesson:** a stated capability of a database version isn't the
+same as a verified one — this idempotency claim was written and
+committed without actually re-testing it, and the gap was only
+caught by chance during unrelated cancellation-flow testing.
+
+---
+
 ## Note 1 — AUTO_INCREMENT gap (order_id skips from 0 to 2)
 
 **What happened:** order_id = 1 does not exist in the orders table;

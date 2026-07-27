@@ -45,7 +45,39 @@ CREATE TABLE IF NOT EXISTS inventory_logs (
     FOREIGN KEY (product_id) REFERENCES products(product_id)
 );
 
+
+-- ============================================================
+-- customer_tiers: stores tier thresholds as data, replacing the
+-- hardcoded 100/30 values previously duplicated between the
+-- tier trigger and reports.sql's Report 3.
+--
+-- NOTE: the seed values below (Bronze/Silver/Gold) are kept here
+-- in schema.sql, not seed_data.sql, because they are required
+-- reference/configuration data the system depends on to function
+-- correctly — unlike seed_data.sql's sample products/customers,
+-- which are optional, disposable example data.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS customer_tiers (
+    tier_name   VARCHAR(10) PRIMARY KEY,
+    min_spend   DECIMAL(10,2) NOT NULL CHECK (min_spend >= 0)
+);
+
+INSERT IGNORE INTO customer_tiers (tier_name, min_spend) VALUES
+('Bronze', 0),
+('Silver', 30),
+('Gold', 100);
+
+
 -- Phase 4: added to support automated customer tier tracking
--- IF NOT EXISTS on ADD COLUMN requires MySQL 8.0.29+ (we're on 8.0.46)
+-- NOTE: plain ADD COLUMN, not IF NOT EXISTS — that syntax proved
+-- unreliable in this environment (see docs/data_corrections_log.md,
+-- Incident 4). If re-running this script against a database that
+-- already has this column, this line will need to be skipped manually.
 ALTER TABLE customers
-ADD COLUMN IF NOT EXISTS customer_tier VARCHAR(10) NOT NULL DEFAULT 'Bronze';
+ADD COLUMN customer_tier VARCHAR(10) NOT NULL DEFAULT 'Bronze';
+
+-- Added to support order cancellation lifecycle
+-- Same note applies: plain ADD COLUMN, not IF NOT EXISTS
+ALTER TABLE orders
+ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'PLACED';
