@@ -139,3 +139,50 @@ with only SELECT/INSERT/UPDATE on the specific tables it needs
 to SELECT on vw_order_summary and vw_low_stock_products only, with
 no direct access to raw tables. This follows the principle of least
 privilege, and is a natural next step beyond this lab's scope.
+
+
+## Known Limitations Beyond This Lab's Scope
+
+The following are real, recognized gaps deliberately not addressed
+in this project, since they fall outside the brief's five phases.
+Noted here for transparency, not as oversights.
+
+**Backup and recovery:** no backup strategy (e.g., scheduled
+`mysqldump`) is implemented or documented. A production system
+would need regular automated backups and a tested restore procedure.
+
+**PII handling and data retention:** `customers.email` and
+`customers.phone` are stored as plain, unencrypted personal data,
+with no stated retention or deletion policy. Since foreign keys
+currently block deleting a customer with order history, a real
+policy would likely need to define anonymization (rather than hard
+deletion) for customers requesting data removal.
+
+**Schema migrations:** schema changes so far (e.g., adding
+`customer_tier` in Phase 4) were applied as direct edits to
+`schema.sql`, tracked only via git commit history. A team
+environment would typically use ordered, numbered migration files
+(or a tool like Flyway/Liquibase) so every environment can be
+brought to an identical, reproducible state.
+
+**Environments and configuration:** all development and testing
+occurred against a single local MySQL instance with no separation
+between development, test, and production environments or
+credentials — everything used a single root-level account (see
+also "Known Limitation: No Access Control / User Permissions"
+above).
+
+**Monitoring:** no alerting exists if a trigger or procedure begins
+failing silently in a way that isn't immediately visible (e.g., a
+future schema change breaking a trigger's logic). Order placement
+would currently fail loudly at the point of insert, but nothing
+proactively monitors trigger/procedure health over time.
+
+## Idempotent Scripts
+
+All `CREATE TABLE`, `CREATE PROCEDURE`, and `CREATE TRIGGER`
+statements in this project use `IF NOT EXISTS` (tables) or a
+preceding `DROP ... IF EXISTS` (procedures, triggers), and views use
+`CREATE OR REPLACE VIEW`. This means every script in `sql/` can be
+safely re-run from scratch against a fresh or existing database
+without manual cleanup or "already exists" errors.

@@ -2,9 +2,12 @@
 -- Phase 5, View 1: Order summary
 -- Wraps Phase 3's Report 1 query as a reusable view — customer
 -- name, order date, total amount, and number of items per order.
+--
+-- Safely re-runnable: CREATE OR REPLACE VIEW updates the view's
+-- definition in place if it already exists.
 -- ============================================================
 
-CREATE VIEW vw_order_summary AS
+CREATE OR REPLACE VIEW vw_order_summary AS
 SELECT
     c.customer_name,
     o.order_id,
@@ -22,7 +25,7 @@ GROUP BY o.order_id, c.customer_name, o.order_date, o.total_amount;
 -- fallen below their own reorder_level.
 -- ============================================================
 
-CREATE VIEW vw_low_stock_products AS
+CREATE OR REPLACE VIEW vw_low_stock_products AS
 SELECT
     product_id,
     product_name,
@@ -32,5 +35,3 @@ SELECT
     (reorder_level - stock_quantity) AS units_below_reorder_point
 FROM products
 WHERE stock_quantity < reorder_level;
-
-

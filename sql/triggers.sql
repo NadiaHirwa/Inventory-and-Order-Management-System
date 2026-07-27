@@ -3,7 +3,11 @@
 -- Fires automatically every time a new row is inserted into
 -- order_details — deducts stock and logs the change, with
 -- no manual UPDATE/INSERT needed.
+--
+-- Safely re-runnable: DROP IF EXISTS before CREATE.
 -- ============================================================
+
+DROP TRIGGER IF EXISTS trg_deduct_stock_after_order_detail;
 
 DELIMITER $$
 
@@ -29,6 +33,8 @@ DELIMITER ;
 -- order_details, recalculating that order's total_amount from
 -- ALL its line items — no manual UPDATE orders needed anymore.
 -- ============================================================
+
+DROP TRIGGER IF EXISTS trg_update_order_total_after_insert;
 
 DELIMITER $$
 
@@ -70,6 +76,8 @@ DELIMITER ;
 -- function) for a future iteration.
 -- ============================================================
 
+DROP TRIGGER IF EXISTS trg_update_customer_tier_after_order_update;
+
 DELIMITER $$
 
 CREATE TRIGGER trg_update_customer_tier_after_order_update
@@ -106,6 +114,8 @@ DELIMITER ;
 -- docs/architecture.md, "Known Limitation: Overselling and
 -- Phantom Orders."
 -- ============================================================
+
+DROP TRIGGER IF EXISTS trg_check_stock_before_order;
 
 DELIMITER $$
 

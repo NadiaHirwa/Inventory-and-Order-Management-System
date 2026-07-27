@@ -8,7 +8,12 @@
 -- product_id could leave the UPDATE applied with no corresponding
 -- log entry, if the INSERT failed afterward. See
 -- docs/data_corrections_log.md, Incident 3.
+--
+-- Safely re-runnable: DROP IF EXISTS before CREATE, since MySQL
+-- has no CREATE PROCEDURE IF NOT EXISTS syntax.
 -- ============================================================
+
+DROP PROCEDURE IF EXISTS replenish_stock;
 
 DELIMITER $$
 
