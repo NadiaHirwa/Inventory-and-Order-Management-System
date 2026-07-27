@@ -23,7 +23,7 @@ DELIMITER ;
 
 
 -- ============================================================
--- Phase 4, Step 1: Stock replenishment procedure
+-- Phase 4, Step 1: Stock replenishment procedure 
 -- Called on-demand to top up a product's stock, logging the
 -- change in inventory_logs with change_type = 'REPLENISHMENT'.
 --
