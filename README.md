@@ -21,6 +21,7 @@ triggers and stored procedures.
 - `triggers.sql` — Automation: stock deduction, totals, tiers
 - `reports.sql` — Business reporting queries
 - `views.sql` — Reusable views (order summary, low stock)
+- `tests.sql` — Verification queries (constraints, triggers, views)
 
 **`docs/`**
 - `erd.pdf` — Entity-relationship diagram
@@ -35,6 +36,21 @@ triggers and stored procedures.
 4. Run `sql/views.sql` to create reporting views.
 5. See `sql/operations.sql` for example order placements, and
    `sql/reports.sql` for example reporting queries.
+
+## Testing
+
+`sql/tests.sql` contains verification queries confirming foreign key
+enforcement, CHECK constraints, and that triggers/views produce
+correct results (not just that they run without error) — including
+self-checking queries that compare stored values (e.g., `total_amount`,
+`customer_tier`) against independently recalculated values.
+
+Note: this project intentionally does not use a `tests/` folder for
+Python-style unit tests (e.g., pytest), since there is currently no
+Python code (ingestion/transformation/pipeline layer) to test. A
+`tests/` folder will be introduced if/when this project grows a
+Python layer, at which point it will hold genuine unit tests for
+that code, separate from `sql/tests.sql`'s database-level checks.
 
 ## Key Design Decisions
 
