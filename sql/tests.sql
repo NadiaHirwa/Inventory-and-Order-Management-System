@@ -104,3 +104,23 @@ GROUP BY p.product_id, p.product_name, p.stock_quantity;
 -- INSERT INTO order_details (order_id, product_id, quantity, unit_price)
 -- VALUES (@test_order_id, 5, 999, 349.00);  -- deliberately excessive quantity
 -- ROLLBACK;  -- always rollback this test; do not COMMIT
+
+
+-- ------------------------------------------------------------
+-- Test 10: replenish_stock transaction safety (what-if: invalid product_id)
+-- Expected: FAILS with Error 1452 (product_id 999 doesn't exist),
+-- and — because the procedure now wraps its UPDATE/INSERT in its
+-- own transaction — no partial change is left behind even if
+-- product_id 999 had existed with a real row affected.
+-- ------------------------------------------------------------
+-- CALL replenish_stock(999, 50);
+
+-- ------------------------------------------------------------
+-- Test 11: replenish_stock still works correctly for real products
+-- Expected: stock_quantity increases by exactly the given amount,
+-- and exactly one new REPLENISHMENT log entry appears
+-- ------------------------------------------------------------
+-- SELECT stock_quantity FROM products WHERE product_id = 3;
+-- CALL replenish_stock(3, 10);
+-- SELECT stock_quantity FROM products WHERE product_id = 3;
+-- SELECT * FROM inventory_logs WHERE product_id = 3 AND change_type = 'REPLENISHMENT' ORDER BY log_id DESC LIMIT 1;
