@@ -5,19 +5,26 @@ Inventory and Order Management System, and the reasoning behind
 each one — including cases where a real alternative existed and
 was deliberately not chosen.
 
+Major architectural decisions are documented as individual ADRs in
+`docs/adr/`. This document covers smaller implementation notes,
+verified findings, and known limitations that don't warrant a full
+ADR.
+
 ## Schema Overview
 
-Five tables: `products`, `customers`, `orders`, `order_details`,
-`inventory_logs`. See `docs/erd.pdf` for the visual diagram and
-`sql/schema.sql` for the full DDL.
+Five core tables — `products`, `customers`, `orders`, `order_details`,
+`inventory_logs` — plus `customer_tiers` (see ADR-0003). See
+`docs/erd.pdf` for the visual diagram and `sql/schema.sql` for the
+full DDL.
 
-## Deliberate Design Decisions
+## Architectural Decisions (ADRs)
 
-### Surrogate keys throughout
-Every table uses an auto-incrementing integer primary key
-(`AUTO_INCREMENT`), rather than natural keys. Chosen for simplicity
-and consistency; no distributed-system requirement exists here that
-would justify UUIDs.
+- **ADR-0001** — Surrogate keys throughout (`docs/adr/0001-surrogate-keys.md`)
+- **ADR-0002** — Stored derived data: `orders.total_amount`, `customers.customer_tier` (`docs/adr/0002-stored-derived-data.md`)
+- **ADR-0003** — Customer tiers as a lookup table (`docs/adr/0003-customer-tiers-lookup-table.md`)
+- **ADR-0004** — Order lifecycle and cancellation (`docs/adr/0004-order-cancellation.md`)
+
+## Smaller Implementation Notes
 
 ### `order_details.unit_price` duplicates `products.price`
 Deliberate, not an oversight. `products.price` reflects the current
@@ -25,39 +32,12 @@ price; `order_details.unit_price` captures the price at the moment
 an order was placed, so historical orders remain accurate even if a
 product's price later changes.
 
-### `orders.total_amount` is stored, not computed on read
-Technically derivable by summing `order_details`. Stored anyway,
-and kept in sync automatically via `trg_update_order_total_after_insert`
-(see Phase 4), purely for reporting performance — so reports don't
-need to recompute this sum every time.
-
-### `customers.customer_tier` is stored, not computed on read
-Same tradeoff as `total_amount`. The brief explicitly asks for
-*automated* tier categorization (Phase 4), not just a reportable
-calculation, so the tier is stored and kept in sync via
-`trg_update_customer_tier_after_order_update`.
-
-**Known limitation:** the Bronze/Silver/Gold thresholds (100/30)
-are currently duplicated between this trigger and `reports.sql`'s
-customer spending report. If thresholds ever change, both places
-need updating together. Acceptable for this project's scope;
-flagged as a candidate for future refactoring into a shared
-lookup table or function.
-
 ### `change_type` (inventory_logs) and `customer_tier` use VARCHAR, not ENUM
 Chosen for flexibility — new categories (e.g., `'CORRECTION'`,
-`'TEST_ADJUSTMENT'`, both of which arose organically during
-development) can be introduced without an `ALTER TABLE` schema
-change. Tradeoff: the database itself doesn't restrict which
-strings are valid; this is managed by convention rather than
-a hard constraint.
-
-### `order_details` uses a surrogate key, not a composite key of (order_id, product_id)
-A composite key was a real, valid alternative (used elsewhere,
-e.g., junction tables in course material). Surrogate key was
-chosen to allow the same product to appear as more than one
-line item within a single order, if the business ever needs that
-flexibility.
+`'TEST_ADJUSTMENT'`, `'CANCELLATION'`, all of which arose organically
+during development) can be introduced without an `ALTER TABLE` schema
+change. Tradeoff: the database itself doesn't restrict which strings
+are valid; this is managed by convention rather than a hard constraint.
 
 ## Verified Performance Finding: Automatic Foreign Key Indexing (MySQL)
 
@@ -88,7 +68,6 @@ filtered on at larger scale).
 See `docs/data_corrections_log.md` for a running log of real data
 issues encountered (and corrected) during development, using the
 system's own audit trail rather than silently editing history.
-
 
 ## Known Limitation: Overselling and Phantom Orders
 
@@ -122,8 +101,6 @@ Python-layer implementation (`src/pipelines/`) should wrap order
 placement in a try/except block that explicitly issues ROLLBACK on
 any exception.
 
-
-
 ## Known Limitation: No Access Control / User Permissions
 
 This project was developed and tested entirely using a single
@@ -139,7 +116,6 @@ with only SELECT/INSERT/UPDATE on the specific tables it needs
 to SELECT on vw_order_summary and vw_low_stock_products only, with
 no direct access to raw tables. This follows the principle of least
 privilege, and is a natural next step beyond this lab's scope.
-
 
 ## Known Limitations Beyond This Lab's Scope
 
@@ -159,10 +135,10 @@ policy would likely need to define anonymization (rather than hard
 deletion) for customers requesting data removal.
 
 **Schema migrations:** schema changes so far (e.g., adding
-`customer_tier` in Phase 4) were applied as direct edits to
-`schema.sql`, tracked only via git commit history. A team
-environment would typically use ordered, numbered migration files
-(or a tool like Flyway/Liquibase) so every environment can be
+`customer_tier`, `status`, and `customer_tiers`) were applied as
+direct edits to `schema.sql`, tracked only via git commit history. A
+team environment would typically use ordered, numbered migration
+files (or a tool like Flyway/Liquibase) so every environment can be
 brought to an identical, reproducible state.
 
 **Environments and configuration:** all development and testing
@@ -178,11 +154,17 @@ future schema change breaking a trigger's logic). Order placement
 would currently fail loudly at the point of insert, but nothing
 proactively monitors trigger/procedure health over time.
 
-## Idempotent Scripts
+## Idempotent Scripts — Partial
 
-All `CREATE TABLE`, `CREATE PROCEDURE`, and `CREATE TRIGGER`
-statements in this project use `IF NOT EXISTS` (tables) or a
-preceding `DROP ... IF EXISTS` (procedures, triggers), and views use
-`CREATE OR REPLACE VIEW`. This means every script in `sql/` can be
-safely re-run from scratch against a fresh or existing database
-without manual cleanup or "already exists" errors.
+`CREATE TABLE` statements use `IF NOT EXISTS`; `CREATE PROCEDURE` and
+`CREATE TRIGGER` are preceded by `DROP ... IF EXISTS`; views use
+`CREATE OR REPLACE VIEW`. These are all genuinely safely re-runnable.
+
+**Not idempotent:** the `ALTER TABLE ... ADD COLUMN` statements for
+`customers.customer_tier` and `orders.status` use plain syntax, not
+`ADD COLUMN IF NOT EXISTS`. That syntax was attempted and failed with
+a MySQL syntax error in this environment despite being documented as
+supported since MySQL 8.0.29 (we are on 8.0.46) — see
+`docs/data_corrections_log.md`, Incident 4. Re-running `schema.sql`
+against a database that already has these two columns will currently
+fail on those two lines and requires manually skipping them.
