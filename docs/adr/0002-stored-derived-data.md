@@ -1,7 +1,7 @@
 # ADR 0002 — Storing Derived Data Instead of Computing on Read
 
 - **Status:** Accepted
-- **Date:** 2026-07-23
+- **Date:** 2026-07-26
 - **Decision owner:** Nadia Iradukunda Hirwa
 
 ## Context

@@ -1,7 +1,7 @@
 # ADR 0001 — Surrogate Keys Throughout
 
 - **Status:** Accepted
-- **Date:** 2026-07-22
+- **Date:** 2026-07-25
 - **Decision owner:** Nadia Iradukunda Hirwa
 
 ## Context
