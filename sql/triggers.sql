@@ -90,3 +90,38 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+
+
+-- ============================================================
+-- Phase 4 addendum: Prevent overselling
+-- Fires BEFORE an order_detail row is inserted, checking whether
+-- enough stock actually exists. Raises a clear custom error if
+-- not, rather than letting a generic CHECK constraint violation
+-- occur deep inside the AFTER triggers.
+--
+-- KNOWN LIMITATION: this does not prevent an already-created
+-- orders "shell" row from remaining uncommitted if the calling
+-- session/application fails to ROLLBACK after this error. See
+-- docs/architecture.md, "Known Limitation: Overselling and
+-- Phantom Orders."
+-- ============================================================
+
+DELIMITER $$
+
+CREATE TRIGGER trg_check_stock_before_order
+BEFORE INSERT ON order_details
+FOR EACH ROW
+BEGIN
+    DECLARE available_stock INT;
+
+    SELECT stock_quantity INTO available_stock
+    FROM products WHERE product_id = NEW.product_id;
+
+    IF available_stock < NEW.quantity THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Insufficient stock for requested quantity';
+    END IF;
+END$$
+
+DELIMITER ;

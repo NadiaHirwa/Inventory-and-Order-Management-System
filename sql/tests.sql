@@ -90,3 +90,17 @@ SELECT
 FROM products p
 LEFT JOIN inventory_logs il ON p.product_id = il.product_id
 GROUP BY p.product_id, p.product_name, p.stock_quantity;
+
+
+
+-- ------------------------------------------------------------
+-- Test 9: Overselling prevention (what-if: order exceeds stock)
+-- Expected: FAILS with custom message "Insufficient stock for
+-- requested quantity", NOT a generic CHECK constraint error
+-- ------------------------------------------------------------
+-- START TRANSACTION;
+-- INSERT INTO orders (customer_id, total_amount) VALUES (1, 0);
+-- SET @test_order_id = LAST_INSERT_ID();
+-- INSERT INTO order_details (order_id, product_id, quantity, unit_price)
+-- VALUES (@test_order_id, 5, 999, 349.00);  -- deliberately excessive quantity
+-- ROLLBACK;  -- always rollback this test; do not COMMIT

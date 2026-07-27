@@ -88,3 +88,36 @@ filtered on at larger scale).
 See `docs/data_corrections_log.md` for a running log of real data
 issues encountered (and corrected) during development, using the
 system's own audit trail rather than silently editing history.
+
+
+## Known Limitation: Overselling and Phantom Orders
+
+Tested deliberately (Standing Desk, 12 units in stock, order attempted
+for 20 units):
+
+1. `INSERT INTO orders` succeeds, creating an order shell with
+   `total_amount = 0`.
+2. `INSERT INTO order_details` correctly fails, blocked by
+   `trg_check_stock_before_order` (a BEFORE INSERT trigger) with a
+   clear custom error: "Insufficient stock for requested quantity".
+3. However, the order shell from step 1 remains uncommitted but
+   real — if the calling code/session issues COMMIT instead of
+   ROLLBACK after the error in step 2, a permanent "phantom" order
+   with zero line items would be saved.
+
+**Why no trigger can fully close this gap:** triggers react to
+events on their own table; no trigger can force a ROLLBACK of an
+earlier, already-succeeded statement in the same transaction just
+because a later statement fails. That responsibility belongs to
+whoever issues the SQL — in production, the application layer
+calling the database — which must explicitly catch errors and issue
+ROLLBACK rather than COMMIT when any statement in an order-placement
+transaction fails.
+
+**Current mitigation:** the BEFORE INSERT trigger at least ensures
+the failure produces a clear, actionable error message rather than a
+cryptic constraint violation, making it far less likely a human
+operator would miss it and mistakenly COMMIT anyway. A future
+Python-layer implementation (`src/pipelines/`) should wrap order
+placement in a try/except block that explicitly issues ROLLBACK on
+any exception.
