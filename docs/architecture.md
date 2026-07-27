@@ -121,3 +121,21 @@ operator would miss it and mistakenly COMMIT anyway. A future
 Python-layer implementation (`src/pipelines/`) should wrap order
 placement in a try/except block that explicitly issues ROLLBACK on
 any exception.
+
+
+
+## Known Limitation: No Access Control / User Permissions
+
+This project was developed and tested entirely using a single
+root-level MySQL account, which has unrestricted access to every
+table, view, procedure, and trigger. This was acceptable for the
+scope of this lab (schema design, automation, reporting), but is
+not representative of how a production system should be secured.
+
+A production deployment should create separate, limited-privilege
+MySQL users for each distinct role — e.g., an application account
+with only SELECT/INSERT/UPDATE on the specific tables it needs
+(never DELETE or DROP), and a reporting/analyst account restricted
+to SELECT on vw_order_summary and vw_low_stock_products only, with
+no direct access to raw tables. This follows the principle of least
+privilege, and is a natural next step beyond this lab's scope.
