@@ -1,3 +1,5 @@
+USE inventory_order_system;
+
 -- ============================================================
 -- Order placement transaction (Phase 2)
 -- Customer 2 (Kwame Mensah) orders:

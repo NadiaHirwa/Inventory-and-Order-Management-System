@@ -1,3 +1,5 @@
+USE inventory_order_system;
+
 -- ============================================================
 -- Verification / Test Queries
 -- Consolidates the checks used throughout development to prove

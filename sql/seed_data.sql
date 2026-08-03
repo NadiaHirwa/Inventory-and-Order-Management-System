@@ -1,3 +1,5 @@
+USE inventory_order_system;
+
 -- Sample seed data for products and customers
 
 INSERT INTO products (product_name, category, price, stock_quantity, reorder_level) VALUES

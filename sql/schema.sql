@@ -1,3 +1,13 @@
+-- ============================================================
+-- Create and select the database. Safe to re-run: CREATE
+-- DATABASE IF NOT EXISTS won't fail if it already exists.
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS inventory_order_system;
+
+USE inventory_order_system;
+
+
 -- Inventory and Order Management System
 -- Reconciled MySQL schema (MySQL 8.0.46 — CHECK constraints fully enforced)
 -- Safely re-runnable: all CREATE TABLE statements use IF NOT EXISTS.

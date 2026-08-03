@@ -1,3 +1,5 @@
+USE inventory_order_system;
+
 -- ============================================================
 -- Phase 4, Step 1: Stock replenishment procedure
 -- Called on-demand to top up a product's stock, logging the

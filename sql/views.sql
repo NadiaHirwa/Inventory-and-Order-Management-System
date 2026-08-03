@@ -1,3 +1,5 @@
+USE inventory_order_system;
+
 -- ============================================================
 -- Phase 5, View 1: Order summary
 -- Wraps Phase 3's Report 1 query as a reusable view — customer

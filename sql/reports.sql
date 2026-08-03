@@ -1,3 +1,5 @@
+USE inventory_order_system;
+
 -- ============================================================
 -- Phase 3, Report 1: Order summary
 -- Shows customer name, order date, total amount, and the total

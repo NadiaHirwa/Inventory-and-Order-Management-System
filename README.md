@@ -30,7 +30,9 @@ triggers and stored procedures.
 
 ## Setup
 
-1. Run `sql/schema.sql` to create all tables and constraints.
+1. Run `sql/schema.sql` this creates the database itself
+   (`inventory_order_system`) if it doesn't already exist, then
+   creates all tables and constraints.
 2. Run `sql/seed_data.sql` to populate sample products and customers.
 3. Run `sql/procedures.sql` and `sql/triggers.sql` to install automation.
 4. Run `sql/views.sql` to create reporting views.
