@@ -3,3 +3,8 @@
 .vscode/
 
 # Will expand this as we add Python, data folders, secrets, etc.
+
+
+
+tests.sql
+docs/edge_cases_and_validation.md
