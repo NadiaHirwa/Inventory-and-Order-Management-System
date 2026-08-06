@@ -10,12 +10,22 @@ Major architectural decisions are documented as individual ADRs in
 verified findings, and known limitations that don't warrant a full
 ADR.
 
+## System Architecture
+
+![Architecture block diagram](architecture_diagram.png)
+
+The MySQL database layer is organized in four dependency-ordered
+regions: raw tables, automation triggers that react to data changes,
+on-demand procedures that a caller explicitly invokes, and a
+reporting layer (views/reports) that reads from everything below it.
+
 ## Schema Overview
 
 Five core tables — `products`, `customers`, `orders`, `order_details`,
 `inventory_logs` — plus `customer_tiers` (see ADR-0003). See
-`docs/erd.pdf` for the visual diagram and `sql/schema.sql` for the
-full DDL.
+`docs/ERD_V1_initial.png` and `docs/ERD_V2_final.png` for the visual
+diagrams (before and after schema evolution) and `sql/schema.sql` for
+the full DDL.
 
 ## Architectural Decisions (ADRs)
 
