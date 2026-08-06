@@ -30,8 +30,9 @@ BEGIN
     SET stock_quantity = stock_quantity + p_replenish_amount
     WHERE product_id = p_product_id;
 
-    INSERT INTO inventory_logs (product_id, change_amount, change_type)
-    VALUES (p_product_id, p_replenish_amount, 'REPLENISHMENT');
+    INSERT INTO inventory_logs (product_id, change_amount, change_type, resulting_stock)
+    SELECT p_product_id, p_replenish_amount, 'REPLENISHMENT', stock_quantity
+    FROM products WHERE product_id = p_product_id;
 
     COMMIT;
 END$$
@@ -75,10 +76,11 @@ BEGIN
         SET p.stock_quantity = p.stock_quantity + od.quantity
         WHERE od.order_id = p_order_id;
 
-        INSERT INTO inventory_logs (product_id, change_amount, change_type)
-        SELECT product_id, quantity, 'CANCELLATION'
-        FROM order_details
-        WHERE order_id = p_order_id;
+        INSERT INTO inventory_logs (product_id, change_amount, change_type, resulting_stock)
+        SELECT od.product_id, od.quantity, 'CANCELLATION', p.stock_quantity
+        FROM order_details od
+        JOIN products p ON od.product_id = p.product_id
+        WHERE od.order_id = p_order_id;
 
         UPDATE orders
         SET status = 'CANCELLED'

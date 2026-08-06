@@ -21,8 +21,10 @@ BEGIN
     SET stock_quantity = stock_quantity - NEW.quantity
     WHERE product_id = NEW.product_id;
 
-    INSERT INTO inventory_logs (product_id, change_amount, change_type)
-    VALUES (NEW.product_id, -NEW.quantity, 'ORDER');
+    INSERT INTO inventory_logs (product_id, change_amount, change_type, resulting_stock)
+    SELECT NEW.product_id, -NEW.quantity, 'ORDER', stock_quantity
+    FROM products WHERE product_id = NEW.product_id;
+
 END$$
 
 DELIMITER ;

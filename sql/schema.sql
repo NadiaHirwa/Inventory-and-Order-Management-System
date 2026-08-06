@@ -91,3 +91,12 @@ ADD COLUMN customer_tier VARCHAR(10) NOT NULL DEFAULT 'Bronze';
 -- Same note applies: plain ADD COLUMN, not IF NOT EXISTS
 ALTER TABLE orders
 ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'PLACED';
+
+
+ALTER TABLE customers
+ADD CONSTRAINT chk_email_format
+CHECK (email REGEXP '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$');
+
+
+ALTER TABLE inventory_logs
+ADD COLUMN resulting_stock INT NOT NULL DEFAULT 0;
