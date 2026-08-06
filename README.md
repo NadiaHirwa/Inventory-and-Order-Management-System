@@ -11,26 +11,40 @@ with automated stock deduction, order total calculation, and customer
 tier categorization handled entirely at the database level via
 triggers and stored procedures.
 
+## Entity-Relationship Diagram
+
+**Initial design (Phase 1):**
+
+![Initial ERD](docs/ERD_V1_initial.png)
+
+**Final design**, after adding `customer_tiers` (Phase 4 automation
+fix), `orders.status` (order cancellation), and
+`inventory_logs.resulting_stock` (running stock balance):
+
+![Final ERD](docs/ERD_V2_final.png)
+
 ## Project Structure
 
 **`sql/`**
 - `schema.sql` — Table definitions, constraints, relationships
+- `schema_dbdiagram_export.sql` / `schema_dbdiagram_export_v2.sql` — Raw dbdiagram.io exports, kept as reference baselines against the reconciled `schema.sql`
 - `seed_data.sql` — Sample products and customers
 - `operations.sql` — Real order-placement transactions (history)
-- `procedures.sql` — Stock replenishment procedure
-- `triggers.sql` — Automation: stock deduction, totals, tiers
+- `procedures.sql` — Stock replenishment, order cancellation
+- `triggers.sql` — Automation: stock deduction, totals, tiers, overselling prevention
 - `reports.sql` — Business reporting queries
 - `views.sql` — Reusable views (order summary, low stock)
 - `tests.sql` — Verification queries (constraints, triggers, views)
 
 **`docs/`**
-- `erd.pdf` — Entity-relationship diagram
+- `ERD_V1_initial.png` / `ERD_V2_final.png` — Entity-relationship diagrams, before and after schema evolution
 - `architecture.md` — Design decisions and rationale
+- `adr/` — Architecture Decision Records for major design choices
 - `data_corrections_log.md` — Honest log of real issues found & fixed
 
 ## Setup
 
-1. Run `sql/schema.sql` this creates the database itself
+1. Run `sql/schema.sql` — this creates the database itself
    (`inventory_order_system`) if it doesn't already exist, then
    creates all tables and constraints.
 2. Run `sql/seed_data.sql` to populate sample products and customers.
@@ -56,10 +70,11 @@ that code, separate from `sql/tests.sql`'s database-level checks.
 
 ## Key Design Decisions
 
-See `docs/architecture.md` for full reasoning behind schema choices
-(e.g., why `order_details.unit_price` duplicates `products.price`,
-why `VARCHAR` was chosen over `ENUM` for certain columns, and a
-verified finding on MySQL's automatic foreign-key indexing behavior).
+Major architectural decisions are documented as ADRs in `docs/adr/`.
+See `docs/architecture.md` for smaller implementation notes, a
+verified performance finding on MySQL's automatic foreign-key
+indexing behavior, and known limitations explicitly out of scope for
+this lab.
 
 ## Development Notes
 
